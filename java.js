@@ -65,7 +65,6 @@ async function fetchUserProfile() {
   if (data) currentUserProfile = data;
 }
 
-const banana = querySelector(".banana");
 
 
 function navigateTo(viewId) {
@@ -75,7 +74,6 @@ function navigateTo(viewId) {
   const targetView = document.getElementById("view-" + viewId);
   const targetNav = document.querySelector(`.nav-link[data-view="${viewId}"]`);
 
-  if (targetView === "view-store") banana.classList.toggle("active");
 
   if (targetView) targetView.classList.add("active");
   if (targetNav) targetNav.classList.add("active");

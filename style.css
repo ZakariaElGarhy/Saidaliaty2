@@ -338,11 +338,13 @@
     }
 
 
-      .banana{
-        display: flex;
-        justify-content: center;
-        position: relative;
-      }
+      .banana {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 2rem;
+  gap: 0.5rem;
+}
 
     .imsorry{
       background-color: var(--primary);
@@ -355,12 +357,9 @@
       padding: 30px;
     }
 
-    .banana h3{
-      color: red;
-      font-weight: bold;
-      position:absolute;
-      bottom: 80px;
-      left: 210px;
-      text-align: left;
-      font-size: 40px;
-    }
+    .banana h3 {
+  color: red;
+  font-weight: bold;
+  font-size: 2rem;
+  text-align: center;
+}
