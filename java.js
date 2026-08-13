@@ -1,7 +1,20 @@
 const SUPABASE_URL = 'https://qonnqquiivsfnhyyszxa.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFvbm5xcXVpaXZzZm5oeXlzenhhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODY2MjcxNzksImV4cCI6MjEwMjIwMzE3OX0.n35gnKjAXOWYTu8hB0vtv73qAR7xCIRvk8HmCtx2hZw';
 
-const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const db = window.supabase ? supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+
+const defaultProducts = [
+  { id: 1, name: "Paracetamol", price: 9.99, category: "Paracetamol", desc: "Lorem, ipsum dolor sit amet consectetur adipisicing elit. Neque sed doloribus ad, illum nisi nesciunt facere architecto rem dignissimos accusantium expedita eum perferendis voluptates eos cum fugit iure inventore unde." },
+  { id: 2, name: "zakaria", price: 18.50, category: "zakaria", desc: "Lorem, ipsum dolor sit amet consectetur adipisicing elit. Neque sed doloribus ad, illum nisi nesciunt facere architecto rem dignissimos accusantium expedita eum perferendis voluptates eos cum fugit iure inventore unde." },
+  { id: 3, name: "panadol", price: 15.00, category: "panadol", desc: "Lorem, ipsum dolor sit amet consectetur adipisicing elit. Neque sed doloribus ad, illum nisi nesciunt facere architecto rem dignissimos accusantium expedita eum perferendis voluptates eos cum fugit iure inventore unde." },
+  { id: 4, name: "imexhausted", price: 24.99, category: "vitamins", desc: "Lorem, ipsum dolor sit amet consectetur adipisicing elit. Neque sed doloribus ad, illum nisi nesciunt facere architecto rem dignissimos accusantium expedita eum perferendis voluptates eos cum fugit iure inventore unde." },
+  { id: 5, name: "imbored", price: 49.99, category: "vitamins", desc: "Lorem, ipsum dolor sit amet consectetur adipisicing elit. Neque sed doloribus ad, illum nisi nesciunt facere architecto rem dignissimos accusantium expedita eum perferendis voluptates eos cum fugit iure inventore unde." },
+  { id: 6, name: "honey", price: 12.00, category: "vitamins", desc: "Lorem, ipsum dolor sit amet consectetur adipisicing elit. Neque sed doloribus ad, illum nisi nesciunt facere architecto rem dignissimos accusantium expedita eum perferendis voluptates eos cum fugit iure inventore unde." },
+  { id: 7, name: "banana", price: 22.50, category: "vitamins", desc: "Lorem, ipsum dolor sit amet consectetur adipisicing elit. Neque sed doloribus ad, illum nisi nesciunt facere architecto rem dignissimos accusantium expedita eum perferendis voluptates eos cum fugit iure inventore unde." },
+  { id: 8, name: "water", price: 4.99, category: "vitamins", desc: "Lorem, ipsum dolor sit amet consectetur adipisicing elit. Neque sed doloribus ad, illum nisi nesciunt facere architecto rem dignissimos accusantium expedita eum perferendis voluptates eos cum fugit iure inventore unde." },
+  { id: 9, name: "tomato", price: 21.00, category: "Vitamins", desc: "Lorem, ipsum dolor sit amet consectetur adipisicing elit. Neque sed doloribus ad, illum nisi nesciunt facere architecto rem dignissimos accusantium expedita eum perferendis voluptates eos cum fugit iure inventore unde." },
+  { id: 10, name: "potato", price: 13.50, category: "Vitamins", desc: "Lorem, ipsum dolor sit amet consectetur adipisicing elit. Neque sed doloribus ad, illum nisi nesciunt facere architecto rem dignissimos accusantium expedita eum perferendis voluptates eos cum fugit iure inventore unde." }
+];
 
 let currentUser = null;
 let currentUserProfile = null;
@@ -31,17 +44,23 @@ const elements = {
 };
 
 async function initSession() {
-  const { data: { session } } = await db.auth.getSession();
-  if (session) {
-    currentUser = session.user;
-    await fetchUserProfile();
+  if (db) {
+    try {
+      const { data: { session } } = await db.auth.getSession();
+      if (session) {
+        currentUser = session.user;
+        await fetchUserProfile();
+      }
+    } catch (e) {
+      console.warn("Supabase session check failed, running locally:", e);
+    }
   }
   renderNav();
-  renderProducts();
+  await renderProducts();
 }
 
 async function fetchUserProfile() {
-  if (!currentUser) return;
+  if (!currentUser || !db) return;
   const { data } = await db.from('profiles').select('*').eq('id', currentUser.id).single();
   if (data) currentUserProfile = data;
 }
@@ -79,8 +98,22 @@ function renderNav() {
 }
 
 async function renderProducts() {
-  const { data: products, error } = await db.from('products').select('*');
-  if (error || !products) return;
+  let products = null;
+
+  if (db) {
+    try {
+      const { data, error } = await db.from('products').select('*');
+      if (!error && data && data.length > 0) {
+        products = data;
+      }
+    } catch (e) {
+      console.warn("Could not fetch from Supabase, using default products:", e);
+    }
+  }
+
+  if (!products || products.length === 0) {
+    products = defaultProducts;
+  }
 
   elements.productGrid.innerHTML = products.map(p => `
     <div class="card">
@@ -98,7 +131,7 @@ async function renderProducts() {
 }
 
 async function updateCartBadge() {
-  if (!currentUser) {
+  if (!currentUser || !db) {
     elements.cartCount.textContent = '0';
     return;
   }
@@ -108,8 +141,8 @@ async function updateCartBadge() {
 }
 
 async function addToCart(productId) {
-  if (!currentUser) {
-    alert('Please log in to add products to your cart.');
+  if (!currentUser || !db) {
+    alert('Please log in or register an account first!');
     navigateTo('auth');
     return;
   }
@@ -118,7 +151,7 @@ async function addToCart(productId) {
     .select('*')
     .eq('user_id', currentUser.id)
     .eq('product_id', productId)
-    .single();
+    .maybeSingle();
 
   if (existing) {
     await db.from('carts').update({ qty: existing.qty + 1 }).eq('id', existing.id);
@@ -131,7 +164,7 @@ async function addToCart(productId) {
 }
 
 async function renderCart() {
-  if (!currentUser) {
+  if (!currentUser || !db) {
     elements.cartTableBody.innerHTML = `<tr><td colspan="5" style="text-align:center;">Please log in to view your cart.</td></tr>`;
     elements.cartTotalVal.textContent = '0.00';
     return;
@@ -147,7 +180,8 @@ async function renderCart() {
   }
 
   elements.cartTableBody.innerHTML = cartItems.map(item => {
-    const product = item.products;
+    const product = item.products || defaultProducts.find(p => p.id === item.product_id);
+    if (!product) return '';
     const subtotal = product.price * item.qty;
     total += subtotal;
     return `
@@ -167,7 +201,7 @@ async function renderCart() {
 }
 
 async function renderAppointments() {
-  if (!currentUser) {
+  if (!currentUser || !db) {
     elements.userAppointmentsBody.innerHTML = `<tr><td colspan="4" style="text-align:center;">Please log in to view your appointments.</td></tr>`;
     return;
   }
@@ -204,7 +238,7 @@ function renderAuth() {
 }
 
 async function renderAdmin() {
-  if (!currentUserProfile || currentUserProfile.role !== 'admin') {
+  if (!currentUserProfile || currentUserProfile.role !== 'admin' || !db) {
     elements.adminAppointmentsBody.innerHTML = `<tr><td colspan="4" style="text-align:center;">Access Denied. Admin privileges required.</td></tr>`;
     elements.adminUsersBody.innerHTML = `<tr><td colspan="3" style="text-align:center;">Access Denied. Admin privileges required.</td></tr>`;
     return;
@@ -244,7 +278,7 @@ document.addEventListener('click', async (e) => {
 
   if (target.dataset.action === 'remove-cart') {
     const cartId = parseInt(target.dataset.id);
-    await db.from('carts').delete().eq('id', cartId);
+    if (db) await db.from('carts').delete().eq('id', cartId);
     renderCart();
     updateCartBadge();
   }
@@ -264,6 +298,8 @@ elements.loginForm.addEventListener('submit', async (e) => {
   e.preventDefault();
   const email = document.getElementById('login-email').value;
   const password = document.getElementById('login-password').value;
+
+  if (!db) return;
 
   const { data, error } = await db.auth.signInWithPassword({ email, password });
 
@@ -285,6 +321,8 @@ elements.registerForm.addEventListener('submit', async (e) => {
   const password = document.getElementById('reg-password').value;
   const role = document.getElementById('reg-role').value;
 
+  if (!db) return;
+
   const { data, error } = await db.auth.signUp({ email, password });
 
   if (error) {
@@ -303,7 +341,7 @@ elements.registerForm.addEventListener('submit', async (e) => {
 });
 
 elements.btnLogout.addEventListener('click', async () => {
-  await db.auth.signOut();
+  if (db) await db.auth.signOut();
   currentUser = null;
   currentUserProfile = null;
   renderNav();
@@ -313,7 +351,7 @@ elements.btnLogout.addEventListener('click', async () => {
 
 elements.appointmentForm.addEventListener('submit', async (e) => {
   e.preventDefault();
-  if (!currentUser) {
+  if (!currentUser || !db) {
     alert('Please log in or create an account to book an appointment.');
     navigateTo('auth');
     return;
@@ -342,7 +380,7 @@ elements.appointmentForm.addEventListener('submit', async (e) => {
 });
 
 elements.btnCheckout.addEventListener('click', async () => {
-  if (!currentUser) return;
+  if (!currentUser || !db) return;
   await db.from('carts').delete().eq('user_id', currentUser.id);
   renderCart();
   updateCartBadge();
@@ -352,7 +390,7 @@ elements.btnCheckout.addEventListener('click', async () => {
 document.getElementById('btn-reset-db').addEventListener('click', async () => {
   const confirmed = confirm('Are you sure you want to sign out and clear active session data?');
   if (confirmed) {
-    await db.auth.signOut();
+    if (db) await db.auth.signOut();
     localStorage.clear();
     location.reload();
   }
