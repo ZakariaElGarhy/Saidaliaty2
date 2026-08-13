@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Saidaliaty</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-javascript@2"></script>
+  <script src="java.js" defer></script>
+</head>
+<body>
+
+  <header>
+    <div class="nav-container">
+      <div class="brand" data-view="store">
+        <span>✚</span> Saidaliaty
+      </div>
+      <nav id="nav-links">
+        <button class="nav-link active" data-view="store">Products</button>
+        <button class="nav-link" data-view="appointments">Appointments</button>
+        <button class="nav-link" data-view="cart">Cart <span class="cart-badge" id="cart-count">0</span></button>
+        <button class="nav-link" data-view="auth" id="nav-auth">Account</button>
+        <button class="nav-link" data-view="admin" id="nav-admin">Admin Panel</button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section id="view-store" class="view active">
+      <div class="hero">
+        <h1>Welcome to Zakaria El Garhy's pharmacy</h1>
+        <p>The best pharamacy in the world made by organic stuff :)</p>
+        <sub style="padding-left: 20px; font-size: 20px;">make sure to give us a good rating heheh</sub> 
+        <img class="gun" src="https://cdn3.emoji.gg/emojis/6159-smilegun.png" width="64px" height="64px" alt="Smilegun">
+      </div>
+      <div class="grid" id="product-grid"></div>
+    </section>
+
+    <section id="view-cart" class="view">
+      <h2 class="form-title">Your Shopping Cart</h2>
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th>Price</th>
+              <th>Quantity</th>
+              <th>Subtotal</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="cart-table-body"></tbody>
+        </table>
+      </div>
+      <div class="cart-summary">
+        <div class="cart-total">Total: $<span id="cart-total-val">0.00</span></div>
+        <button class="btn" id="btn-checkout">Complete Order</button>
+      </div>
+    </section>
+
+    <section id="view-appointments" class="view">
+      <div class="form-container">
+        <h2 class="form-title">Schedule an Appointment</h2>
+        <form id="appointment-form">
+          <div class="form-group">
+            <label for="app-service">Appointments Service</label>
+            <select id="app-service" required>
+              <option value="Head Ache">Head Ache</option>
+              <option value="hand Ache">hand Ache</option>
+              <option value="stomach Ache">stomach Ache</option>
+              <option value="eye Ache">eye Ache</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="app-date">Date</label>
+            <input type="date" id="app-date" required>
+          </div>
+          <div class="form-group">
+            <label for="app-time">Time</label>
+            <input type="time" id="app-time" required>
+          </div>
+          <button type="submit" class="btn" style="width: 100%;">Book Appointment</button>
+        </form>
+      </div>
+
+      <div style="margin-top: 3rem;">
+        <h2 style="font-size: 1.25rem; margin-bottom: 1rem;">Your Scheduled Appointments</h2>
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Service</th>
+                <th>Date</th>
+                <th>Time</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="user-appointments-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-auth" class="view">
+      <div class="form-container" id="login-container">
+        <h2 class="form-title">Login</h2>
+        <form id="login-form">
+          <div class="form-group">
+            <label for="login-email">Email Address</label>
+            <input type="email" id="login-email" required>
+          </div>
+          <div class="form-group">
+            <label for="login-password">Password</label>
+            <input type="password" id="login-password" required>
+          </div>
+          <button type="submit" class="btn" style="width: 100%;">Sign In</button>
+        </form>
+        <div class="form-toggle">
+          Don't have an account? <span id="toggle-to-register">Register</span>
+        </div>
+      </div>
+
+      <div class="form-container" id="register-container" style="display: none;">
+        <h2 class="form-title">Create Account</h2>
+        <form id="register-form">
+          <div class="form-group">
+            <label for="reg-name">Full Name</label>
+            <input type="text" id="reg-name" required>
+          </div>
+          <div class="form-group">
+            <label for="reg-email">Email Address</label>
+            <input type="email" id="reg-email" required>
+          </div>
+          <div class="form-group">
+            <label for="reg-password">Password</label>
+            <input type="password" id="reg-password" required>
+          </div>
+          <div class="form-group">
+            <label for="reg-role">Account Type</label>
+            <select id="reg-role">
+              <option value="user">Buyer</option>
+              <option value="admin">Admin</option>
+            </select>
+          </div>
+          <button type="submit" class="btn" style="width: 100%;">Create Account</button>
+        </form>
+        <div class="form-toggle">
+          Already have an account? <span id="toggle-to-login">Login</span>
+        </div>
+      </div>
+
+      <div class="form-container" id="profile-container" style="display: none; text-align: center;">
+        <h2 class="form-title">User Profile</h2>
+        <p style="margin-bottom: 0.5rem;" id="profile-name"></p>
+        <p style="margin-bottom: 1.5rem; color: var(--text-muted);" id="profile-email"></p>
+        <button class="btn btn-danger" id="btn-logout" style="width: 100%;">Log Out</button>
+      </div>
+    </section>
+
+    <section id="view-admin" class="view">
+        
+      <h2 class="form-title" style="text-align: left; margin-bottom: 1.5rem;">Pharmacy Admin</h2>
+      
+      <div style="margin-bottom: 2.5rem;">
+        <h3 style="margin-bottom: 1rem; font-size: 1.1rem;">All Scheduled Appointments</h3>
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Customer</th>
+                <th>Service</th>
+                <th>Date</th>
+                <th>Time</th>
+              </tr>
+            </thead>
+            <tbody id="admin-appointments-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div>
+        <h3 style="margin-bottom: 1rem; font-size: 1.1rem;">Registered System Users</h3>
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Role</th>
+              </tr>
+            </thead>
+            <tbody id="admin-users-body"></tbody>
+          </table>
+        </div>
+      </div>
+      <div style="margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--border);">
+  <button class="btn btn-danger" id="btn-reset-db">Reset Session Data</button>
+</div>
+    </section>
+  </main>
+
+  <div class="banana">
+        <h3>IMPORTANT</h3>
+      <div class="imsorry">
+    <h4>Hello im sorry if the website isnt so good i could have done it better but im lazy T_T BUT the logic works and many descriptions arent right i just wrote anything sooo....</h4>
+  </div>
+
+  </div>
+
+  <footer>
+    &copy; 2026 Zakaria El Garhy Pharmacy website please like it and follow me on github please my account is <a href="https://github.com/ZakariaElGarhy">ZakariaElGarhy</a>, honorable mentione to our DECI instructor ........... and to all the other students in the course.
+  </footer>
+</body>
+</html>
